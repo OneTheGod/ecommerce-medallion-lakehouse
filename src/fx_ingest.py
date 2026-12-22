@@ -15,8 +15,6 @@ def fetch_fx_rates(base: str = "USD", target_date: str | None = None) -> dict[st
             resp = client.get(f"https://api.frankfurter.app/{date_part}", params={"from": base, "to": "EUR,GBP"})
             resp.raise_for_status()
             rates = resp.json().get("rates", {})
-    except Exception:
-        rates = {"EUR": 0.92, "GBP": 0.79}
     except (httpx.HTTPError, ValueError):
         rates = {"EUR": 0.92, "GBP": 0.79}
 
