@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import clickhouse_connect
@@ -20,8 +20,8 @@ def get_client():
 
 
 def _parse_dt(val: str) -> datetime:
-    dt = datetime.fromisoformat(val.replace("Z", "+00:00"))
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    dt = datetime.fromisoformat(val)
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
 def load_orders(parquet_path: Path, client) -> int:
@@ -64,7 +64,7 @@ def load_fx_rates(fx_path: Path, client) -> int:
     if not fx_path.exists():
         raise FileNotFoundError(f"FX json not found: {fx_path}")
     payload = json.loads(fx_path.read_text(encoding="utf-8"))
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
 
     if isinstance(payload, list):
         rows = [
@@ -96,7 +96,7 @@ def load_fx_rates(fx_path: Path, client) -> int:
 
 
 if __name__ == "__main__":
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    today = datetime.now(UTC).strftime("%Y-%m-%d")
     ch = get_client()
     orders_cnt = load_orders(Path(f"data/bronze/orders/event_date={today}/part-000.parquet"), ch)
     fx_cnt = load_fx_rates(Path(f"data/raw/fx/rate_date={today}/fx.json"), ch)

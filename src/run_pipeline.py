@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from src.fx_ingest import fetch_and_save_fx
@@ -10,7 +10,7 @@ from src.validate import run_validation_pipeline
 
 
 def run_all(event_date: str | None = None) -> None:
-    target_date = event_date or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    target_date = event_date or datetime.now(UTC).strftime("%Y-%m-%d")
 
     print(f"[1/4] Generating orders for {target_date}...")
     generate_orders(target_date)

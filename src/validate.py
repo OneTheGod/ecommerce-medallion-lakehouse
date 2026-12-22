@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -31,7 +31,7 @@ class OrderEvent(BaseModel):
 
 
 def validate_records(records: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    valid, quarantine, now_iso = [], [], datetime.now(timezone.utc).isoformat()
+    valid, quarantine, now_iso = [], [], datetime.now(UTC).isoformat()
     for row in records:
         try:
             valid.append(OrderEvent.model_validate(row).model_dump())
@@ -69,7 +69,7 @@ def upload_parquet_to_minio(rows: list[dict[str, Any]], bucket: str, key: str) -
 def run_validation_pipeline(input_jsonl: str, upload_s3: bool = False) -> dict[str, int]:
     raw_rows = [json.loads(line) for line in Path(input_jsonl).read_text(encoding="utf-8").splitlines() if line.strip()]
     valid, quarantine = validate_records(raw_rows)
-    event_date = raw_rows[0]["event_date"] if raw_rows else datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    event_date = raw_rows[0]["event_date"] if raw_rows else datetime.now(UTC).strftime("%Y-%m-%d")
 
     bronze_key = f"orders/event_date={event_date}/part-000.parquet"
     dlq_key = f"orders/event_date={event_date}/dlq-000.parquet"
@@ -85,5 +85,5 @@ def run_validation_pipeline(input_jsonl: str, upload_s3: bool = False) -> dict[s
 
 
 if __name__ == "__main__":
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    today = datetime.now(UTC).strftime("%Y-%m-%d")
     print("Validation stats:", run_validation_pipeline(f"data/raw/orders/event_date={today}/orders.jsonl"))

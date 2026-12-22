@@ -2,7 +2,7 @@
 
 import json
 import random
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -52,7 +52,7 @@ def generate_orders(
 
     for idx in rng.sample(range(len(rows)), k=max(1, n_orders // 40)):
         dup = dict(rows[idx])
-        dup["event_ts"] = datetime.now(timezone.utc).isoformat()
+        dup["event_ts"] = datetime.now(UTC).isoformat()
         rows.append(dup)
 
     if output_path:
@@ -65,7 +65,7 @@ def generate_orders(
 
 
 if __name__ == "__main__":
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    today = datetime.now(UTC).strftime("%Y-%m-%d")
     out = f"data/raw/orders/event_date={today}/orders.jsonl"
     data = generate_orders(today, output_path=out)
     print(f"Generated {len(data)} rows -> {out}")

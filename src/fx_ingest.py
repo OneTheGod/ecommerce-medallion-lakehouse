@@ -1,7 +1,7 @@
 ﻿from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -9,7 +9,7 @@ import httpx
 
 
 def fetch_fx_rates(base: str = "USD", target_date: str | None = None) -> dict[str, Any]:
-    date_part = target_date or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    date_part = target_date or datetime.now(UTC).strftime("%Y-%m-%d")
     try:
         with httpx.Client(timeout=10.0) as client:
             resp = client.get(f"https://api.frankfurter.app/{date_part}", params={"from": base, "to": "EUR,GBP"})
@@ -17,10 +17,12 @@ def fetch_fx_rates(base: str = "USD", target_date: str | None = None) -> dict[st
             rates = resp.json().get("rates", {})
     except Exception:
         rates = {"EUR": 0.92, "GBP": 0.79}
+    except (httpx.HTTPError, ValueError):
+        rates = {"EUR": 0.92, "GBP": 0.79}
 
     rates["USD"] = 1.0
     rates.setdefault("UAH", 41.5)
-    return {"base": base, "rate_date": date_part, "fetched_at": datetime.now(timezone.utc).isoformat(), "rates": rates}
+    return {"base": base, "rate_date": date_part, "fetched_at": datetime.now(UTC).isoformat(), "rates": rates}
 
 
 if __name__ == "__main__":
