@@ -1,0 +1,12 @@
+﻿.env
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+dbt_project/target/
+dbt_project/dbt_packages/
+dbt_project/logs/
+logs/
+data/
+*.parquet
