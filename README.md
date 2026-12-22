@@ -20,4 +20,3 @@ ClickHouse (ecommerce_olap)
         │
         ▼
 Metabase BI (http://localhost:3000)
-![Metabase Dashboard](docs/metabase_dashboard.png)
