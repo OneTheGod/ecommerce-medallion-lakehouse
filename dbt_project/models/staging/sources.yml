@@ -1,0 +1,8 @@
+version: 2
+
+sources:
+  - name: ecommerce_olap
+    schema: ecommerce_olap
+    tables:
+      - name: raw_orders
+      - name: raw_fx_rates

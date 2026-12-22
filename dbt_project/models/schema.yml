@@ -1,0 +1,37 @@
+version: 2
+
+models:
+  - name: stg_orders
+    columns:
+      - name: order_id
+        tests:
+          - not_null
+      - name: currency
+        tests:
+          - accepted_values:
+              values: ['USD', 'EUR', 'UAH', 'GBP']
+      - name: status
+        tests:
+          - accepted_values:
+              values: ['completed', 'paid', 'shipped', 'refunded']
+
+  - name: silver_orders
+    columns:
+      - name: order_id
+        tests:
+          - not_null
+      - name: order_amount_usd
+        tests:
+          - not_null
+
+  - name: gold_daily_revenue
+    columns:
+      - name: event_date
+        tests:
+          - not_null
+      - name: revenue_usd
+        tests:
+          - not_null
+      - name: orders_count
+        tests:
+          - not_null

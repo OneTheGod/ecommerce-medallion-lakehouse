@@ -1,0 +1,12 @@
+ecommerce_clickhouse:
+  target: dev
+  outputs:
+    dev:
+      type: clickhouse
+      schema: ecommerce_olap
+      host: 127.0.0.1
+      port: 8123
+      user: de_user
+      password: de_secret
+      secure: false
+      threads: 2
