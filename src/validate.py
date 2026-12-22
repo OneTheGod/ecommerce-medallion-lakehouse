@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import json
 import os
@@ -43,12 +43,18 @@ def validate_records(records: list[dict[str, Any]]) -> tuple[list[dict[str, Any]
     return valid, quarantine
 
 
+def write_parquet_local(rows: list[dict[str, Any]], out_path: Path) -> None:
+    if not rows:
+        return
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    pl.DataFrame(rows).write_parquet(out_path)
+
+
 def upload_parquet_to_minio(rows: list[dict[str, Any]], bucket: str, key: str) -> None:
     if not rows:
         return
     tmp_path = Path("data/tmp_batch.parquet")
-    tmp_path.parent.mkdir(parents=True, exist_ok=True)
-    pl.DataFrame(rows).write_parquet(tmp_path)
+    write_parquet_local(rows, tmp_path)
     client = boto3.client(
         "s3",
         endpoint_url=os.getenv("MINIO_ENDPOINT", "http://localhost:9000"),
@@ -60,16 +66,24 @@ def upload_parquet_to_minio(rows: list[dict[str, Any]], bucket: str, key: str) -
     tmp_path.unlink(missing_ok=True)
 
 
-def run_validation_pipeline(input_jsonl: str, upload_s3: bool = True) -> dict[str, int]:
+def run_validation_pipeline(input_jsonl: str, upload_s3: bool = False) -> dict[str, int]:
     raw_rows = [json.loads(line) for line in Path(input_jsonl).read_text(encoding="utf-8").splitlines() if line.strip()]
     valid, quarantine = validate_records(raw_rows)
     event_date = raw_rows[0]["event_date"] if raw_rows else datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+    bronze_key = f"orders/event_date={event_date}/part-000.parquet"
+    dlq_key = f"orders/event_date={event_date}/dlq-000.parquet"
+
+    write_parquet_local(valid, Path("data/bronze") / bronze_key)
+    write_parquet_local(quarantine, Path("data/quarantine") / dlq_key)
+
     if upload_s3:
-        upload_parquet_to_minio(valid, os.getenv("MINIO_BUCKET_BRONZE", "bronze"), f"orders/event_date={event_date}/part-000.parquet")
-        upload_parquet_to_minio(quarantine, os.getenv("MINIO_BUCKET_QUARANTINE", "quarantine"), f"orders/event_date={event_date}/dlq-000.parquet")
+        upload_parquet_to_minio(valid, os.getenv("MINIO_BUCKET_BRONZE", "bronze"), bronze_key)
+        upload_parquet_to_minio(quarantine, os.getenv("MINIO_BUCKET_QUARANTINE", "quarantine"), dlq_key)
+
     return {"valid": len(valid), "quarantine": len(quarantine)}
 
 
 if __name__ == "__main__":
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    print("Validation stats:", run_validation_pipeline(f"data/raw/orders/event_date={today}/orders.jsonl", upload_s3=True))
+    print("Validation stats:", run_validation_pipeline(f"data/raw/orders/event_date={today}/orders.jsonl"))
