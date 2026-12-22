@@ -28,7 +28,7 @@ jobs:
         run: ruff check src/ dags/
 
       - name: Run unit tests
-        run: pytest -q
+        run: python -m pytest -q
 
       - name: Validate dbt project parsing
         run: dbt parse --project-dir dbt_project --profiles-dir dbt_project
