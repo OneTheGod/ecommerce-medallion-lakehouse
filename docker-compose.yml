@@ -1,0 +1,72 @@
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8-alpine
+    container_name: ecom_clickhouse
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-ecommerce_olap}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-de_user}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-de_secret}
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./scripts/ch_init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8123/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 2500M
+
+  metabase_postgres:
+    image: postgres:16-alpine
+    container_name: ecom_metabase_pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${MB_DB_DBNAME:-metabase_db}
+      POSTGRES_USER: ${MB_DB_USER:-metabase}
+      POSTGRES_PASSWORD: ${MB_DB_PASS:-metabase_secret}
+    volumes:
+      - metabase_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${MB_DB_USER:-metabase} -d ${MB_DB_DBNAME:-metabase_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  metabase:
+    image: metabase/metabase:latest
+    container_name: ecom_metabase
+    restart: unless-stopped
+    depends_on:
+      metabase_postgres:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: ${MB_DB_DBNAME:-metabase_db}
+      MB_DB_PORT: "5432"
+      MB_DB_USER: ${MB_DB_USER:-metabase}
+      MB_DB_PASS: ${MB_DB_PASS:-metabase_secret}
+      MB_DB_HOST: metabase_postgres
+      JAVA_TOOL_OPTIONS: "-Xmx1g"
+    ports:
+      - "3000:3000"
+    deploy:
+      resources:
+        limits:
+          memory: 1500M
+
+volumes:
+  clickhouse_data:
+  metabase_pg_data:
