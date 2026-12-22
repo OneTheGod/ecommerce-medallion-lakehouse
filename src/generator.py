@@ -16,20 +16,16 @@ def generate_orders(
     rng = random.Random(seed)
     base_dt = datetime.fromisoformat(f"{event_date}T12:00:00+00:00")
     currencies = ["USD", "EUR", "UAH"]
-    categories = ["electronics", "audio", "home", "gaming", "accessories"]
     statuses = ["paid", "shipped", "completed", "refunded"]
-
     rows: list[dict[str, Any]] = []
+
     for i in range(n_orders):
-        order_id = f"ORD-{event_date.replace('-', '')}-{i:05d}"
-        customer_id = f"CUST-{rng.randint(1, 120):04d}"
-        product_id = f"PROD-{rng.randint(1, 60):03d}"
         qty = rng.randint(1, 4)
         unit_price = round(rng.uniform(15.0, 1200.0), 2)
         currency = rng.choice(currencies)
+        customer_id = f"CUST-{rng.randint(1, 120):04d}"
         ts = base_dt + timedelta(minutes=rng.randint(-720, 720))
 
-        # ~6% "брудних" записів для тестування DLQ
         roll = rng.random()
         if roll < 0.015:
             unit_price = -abs(unit_price)
@@ -42,9 +38,9 @@ def generate_orders(
 
         rows.append(
             {
-                "order_id": order_id,
+                "order_id": f"ORD-{event_date.replace('-', '')}-{i:05d}",
                 "customer_id": customer_id,
-                "product_id": product_id,
+                "product_id": f"PROD-{rng.randint(1, 60):03d}",
                 "quantity": qty,
                 "unit_price": unit_price,
                 "currency": currency,
@@ -54,10 +50,9 @@ def generate_orders(
             }
         )
 
-    # Дублікати (late-arriving / retry)
     for idx in rng.sample(range(len(rows)), k=max(1, n_orders // 40)):
         dup = dict(rows[idx])
-        dup["event_ts"] = (datetime.now(timezone.utc)).isoformat()
+        dup["event_ts"] = datetime.now(timezone.utc).isoformat()
         rows.append(dup)
 
     if output_path:
@@ -66,7 +61,6 @@ def generate_orders(
         with path.open("w", encoding="utf-8") as f:
             for r in rows:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
-
     return rows
 
 
