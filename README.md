@@ -24,4 +24,4 @@ Python (`Polars`, `Pydantic`), ClickHouse, `dbt-clickhouse`, Metabase, PostgreSQ
 ## 4. Result
 Metabase revenue dashboard built from **2 data sources** (JSONL orders + Live FX API), backed by **8 passing data quality tests** in `dbt-clickhouse`.
 ## Note on Airflow
-Due to local hardware constraints (16 GB RAM), running the full Airflow stack in Docker alongside ClickHouse and Metabase was avoided. The DAG is provided in dags/ as a production-ready reference blueprint.
+Due to local hardware constraints (16 GB RAM), running the full Airflow stack in Docker alongside ClickHouse and Metabase was avoided.
