@@ -23,5 +23,7 @@ Python (`Polars`, `Pydantic`), ClickHouse, `dbt-clickhouse`, Metabase, PostgreSQ
 
 ## 4. Result
 Metabase revenue dashboard built from **2 data sources** (JSONL orders + Live FX API), backed by **8 passing data quality tests** in `dbt-clickhouse`.
+
+Synthetic batches are intentionally capped at **512 orders** (500 base + 12 duplicates, ~6% DLQ) to stay lightweight on **my PC**, while the partitioned Parquet + ClickHouse architecture can easily scale to millions of rows when needed.
 ## Note on Airflow
 Due to local hardware constraints (16 GB RAM), running the full Airflow stack in Docker alongside ClickHouse and Metabase was avoided.
