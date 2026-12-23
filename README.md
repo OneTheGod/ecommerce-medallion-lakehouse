@@ -7,7 +7,7 @@ Raw multi-currency orders with malformed records cannot be queried directly for 
 This pipeline validates incoming data, isolates bad records in a DLQ, and normalizes revenue to USD for BI reporting.
 
 ## 2. Stack
-Python (`Polars`, `Pydantic`), ClickHouse, `dbt-clickhouse`, Metabase, PostgreSQL, Docker Compose.
+Python (`Polars`, `Pydantic`), ClickHouse, `dbt-clickhouse`, Metabase, PostgreSQL, Docker Compose, GitHub Actions.
 
 ## 3. Architecture
 <img width="2688" height="1512" alt="Gemini_Generated_Image_c46fe8e427932506" src="https://github.com/user-attachments/assets/f4c78d5f-b208-464f-9de0-5bf4443d385b" />
